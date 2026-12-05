@@ -51,6 +51,16 @@ describe('문의 메일 본문', () => {
     expect(html).toContain('&lt;b&gt;굵게&lt;/b&gt;')
   })
 
+  it('답장하면 문의한 방문자에게 간다 (replyTo = 방문자 이메일)', async () => {
+    await sentHtml({ ...base, name: '홍 "길동" <x>' })
+    const { replyTo } = sendMail.mock.calls[0][0]
+    // 객체 형태로 넘겨 이름의 따옴표·꺾쇠가 주소 헤더를 깨지 않게 한다(이스케이프 전 원문)
+    expect(replyTo).toEqual({
+      name: '홍 "길동" <x>',
+      address: 'visitor@example.com',
+    })
+  })
+
   it('전화번호는 적었을 때만 줄이 생긴다', async () => {
     expect(await sentHtml(base)).not.toContain('전화번호')
     expect(await sentHtml({ ...base, phone: '010-0000-0000' })).toContain(

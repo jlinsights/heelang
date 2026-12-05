@@ -43,7 +43,7 @@ npm run test:coverage
 npm run test:ci
 
 # 에셋
-npm run optimize-images     # 작품 이미지 최적화 (thumb/medium/large)
+npm run optimize-images     # 원본(assets/artwork-originals) → public/ 축소본 (thumb/medium/large)
 node scripts/image-ratios.js # 작품 이미지 픽셀 비율 → lib/gallery/image-ratios.json
 ```
 
@@ -106,7 +106,8 @@ HEELANG/
 │   ├── image-utils.ts       # getArtworkImageUrl → /Images/Artworks/{year}/{slug}-medium.jpg
 │   └── types.ts
 ├── scripts/                 # optimize-images.js, image-ratios.js, airtable 점검 스크립트
-└── public/Images/           # Artworks/{year}/, Artist/
+├── assets/artwork-originals/ # 작품 원본 {year}/{slug}.jpg — 배포되지 않는 보관용(public/ 에 두지 말 것)
+└── public/Images/           # Artworks/{year}/ (축소본만), Artist/
 ```
 
 ### 데이터
@@ -117,7 +118,11 @@ HEELANG/
    (해시 = 사진 내용 — 사진을 바꾸면 주소가 바뀌어 1년 캐시가 옛 사진을 내주지 않는다). 같은
    프로젝트의 `public.artworks` 는 brushways.org 가 전부 보여 주는 테이블이라 **섞지
    않는다**. RLS 는 `published` 행 읽기만 허용, 쓰기는 secret 키로만.
-   스키마 기록: `supabase/migrations/`. 비율은 테이블의 `image_width`·`image_height`
+   스키마 기록: `supabase/migrations/`. 비율은 테이블의 `image_width`·`image_height`.
+   **원본 사진**(고해상도 `{slug}.jpg`)은 **비공개** 저장소 `heelang-originals` 의
+   `heelang/{year}/{slug}.jpg` 에 보관한다 — 사이트는 읽지 않는 보관용이고, 방문자가
+   내려받지 못하게 공개하지 않는다(secret 키로만 읽기·쓰기). 로컬 원본도 같은 이유로
+   `public/` 이 아니라 `assets/artwork-originals/` 에 둔다
 2. **작가 = Airtable** (`AIRTABLE_API_KEY`, `AIRTABLE_BASE_ID`). 테이블은
    `Artworks`·`Artist` 둘뿐이다 — **Exhibitions 테이블은 없다**. Airtable
    `Artworks` 는 2026-12-05 Supabase 로 옮긴 원본으로, 사이트는 더 읽지 않는다
@@ -258,13 +263,16 @@ SMTP_PASS=your_smtp_password
 
 ### 작품 추가
 
-1. 최적화 이미지를 `public/Images/Artworks/{year}/` 에 추가
-   (`npm run optimize-images`) — thumb·medium·large 세 크기
+1. 원본을 `assets/artwork-originals/{year}/{slug}.jpg` 에 두고 `npm run optimize-images`
+   — `public/Images/Artworks/{year}/` 에 thumb·medium·large 세 크기를 만든다.
+   ⚠️ 원본을 `public/` 에 두면 사이트가 누구에게나 내준다
+   (`__tests__/lib/artwork-originals-not-public.test.ts` 가 막는다)
 2. Airtable `Artworks` 에 행을 추가(slug 규칙: `heelang-{title}-{year}`)
 3. `node --env-file=.env.local --env-file=../brushways-web/.env.local scripts/migrate-artworks-to-supabase.mjs`
    — Airtable 행과 사진을 Supabase 로 올린다(slug 기준 upsert, 다시 돌려도 안전).
    Supabase 에서 비공개(`published=false`)로 바꾼 작품은 다시 돌려도 비공개로 남고,
-   사진이 안 바뀐 작품은 다시 올리지 않는다.
+   사진이 안 바뀐 작품은 다시 올리지 않는다. 원본(`{slug}.jpg`)은 비공개 저장소
+   `heelang-originals` 에 함께 올리고, 저장된 파일과 내용(MD5)이 같으면 건너뛴다.
    `--dry-run` 으로 먼저 확인. secret 키는 brushways-web `.env.local` 의
    `SUPABASE_SECRET_KEY` 를 읽고, 출력하지 않는다
 4. 운영 반영: 1시간 안에 자동 갱신되거나, `POST /api/revalidate` 로 즉시

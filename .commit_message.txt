@@ -1,1 +1,1 @@
-🖌️ feat: show "현대서예 작가그룹 브러시웨이즈의 대표작가" title linking to brushways.org in artist intros
+🔒 fix: move artwork originals out of public/ so the site no longer serves them; archive them in private bucket heelang-originals

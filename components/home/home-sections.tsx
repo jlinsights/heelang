@@ -1,5 +1,6 @@
 'use client'
 
+import { BrushwaysTitle } from '@/components/artist/brushways-title'
 import { ARTIST_PROFILE } from '@/lib/artist-profile'
 import { JustifiedGrid } from '@/components/gallery/justified-grid'
 import type { Artwork } from '@/lib/types'
@@ -90,6 +91,7 @@ export function HomeArtist({ portraitUrl }: { portraitUrl: string }) {
           >
             {ARTIST_PROFILE.name}
           </h2>
+          <BrushwaysTitle className='mt-3 text-base md:text-lg' />
           <blockquote className='mt-8 border-l-2 border-gold pl-6 font-display text-xl leading-relaxed text-foreground/90 md:text-2xl'>
             {ARTIST_PROFILE.intro}
           </blockquote>

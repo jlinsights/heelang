@@ -11,7 +11,11 @@ export const ARTIST_PROFILE = {
   portraitUrl: '/Images/Artist/artist-medium.jpg',
 } as const
 
+// 작가 소개의 타이틀 "현대서예 작가그룹 브러시웨이즈의 대표작가" — 관리자 확인 문구(2026-12-05).
+// components/artist/brushways-title.tsx 가 이 값으로 문장을 만든다.
 export const BRUSHWAYS = {
-  name: '현대서예 작가그룹 브러시웨이즈',
+  kind: '현대서예 작가그룹',
+  name: '브러시웨이즈',
+  artistRole: '대표작가',
   url: 'https://brushways.org',
 } as const

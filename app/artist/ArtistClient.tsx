@@ -1,6 +1,7 @@
 'use client'
 
 import { ArtNavigation, NavigationSpacer } from '@/components/art-navigation'
+import { BrushwaysTitle } from '@/components/artist/brushways-title'
 import { keepSeparatorWithPrevious } from '@/lib/list-item'
 import { Artist } from '@/lib/types'
 import { Instagram, Mail, Phone } from 'lucide-react'
@@ -125,6 +126,7 @@ export default function ArtistClient({ artist }: ArtistClientProps) {
               <h2 className='font-display text-3xl text-foreground'>
                 {artist.name}
               </h2>
+              <BrushwaysTitle className='text-base' />
               {/* 연락처 정보: 항상 세로로 나열 */}
               <div className='flex flex-col gap-2 mt-2'>
                 {/* 인스타그램 */}

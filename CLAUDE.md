@@ -224,9 +224,10 @@ SMTP_PASS=your_smtp_password
 ## 테스트
 
 - Jest + Testing Library, `__tests__/` 와 `*.test.tsx`
-- 커버리지 목표: `jest.config.js` 의 threshold 참조. 전체 커버리지가 원래부터
-  임계값에 못 미쳐 `npm run test:ci`(`--coverage`)는 실패한다 — 회귀 확인은
-  `npm run test` 로 하고, 커버리지 실패를 내 변경 탓으로 읽지 않는다
+- 커버리지: `jest.config.js` 의 threshold 는 목표치가 아니라 **하한선**이다 —
+  실제 커버리지보다 조금 낮게 잡아 떨어지지 않게만 막는다. `npm run test:ci` 가
+  커버리지로 실패하면 내 변경이 테스트 없는 코드를 늘린 것이다. 테스트를 늘려
+  커버리지가 오르면 하한선도 함께 올린다(내리지 않는다)
 - 문구·경로 규칙 테스트 다수는 소스 파일을 읽어 문자열을 확인한다. 포매터가 긴
   줄을 나누므로 여러 단어 문구는 공백을 하나로 모아 비교한다
   (`footer-copyright.test.ts` 참조)

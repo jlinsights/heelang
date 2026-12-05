@@ -75,7 +75,7 @@ export default function GalleryClient({
           setArtworks(result.data)
         }
       } catch (error) {
-        // Airtable을 쓸 수 없으면 현재(초기/폴백) 데이터로 계속 보여준다
+        // 작품 API 를 쓸 수 없으면 현재(초기/폴백) 데이터로 계속 보여준다
         console.warn('Gallery: using initial artworks', error)
       }
     }

@@ -1,8 +1,4 @@
-import {
-  fetchArtworksFromAirtable,
-  fetchFeaturedArtworks,
-  fetchTreasureArtworks,
-} from '@/lib/airtable'
+import { fetchArtworksFromSupabase } from '@/lib/supabase/heelang-artworks'
 import type { Artwork } from '@/lib/types'
 import { getArtworkImageUrl } from './image-utils'
 
@@ -553,25 +549,16 @@ async function getArtworksFromSource(): Promise<Artwork[]> {
   const isServer = typeof window === 'undefined'
 
   if (isServer) {
-    // 서버 사이드: Airtable에 직접 접근
+    // 서버 사이드: Supabase(brushways 프로젝트의 heelang_artworks)에 직접 접근
     try {
-      console.log(
-        '🔍 Server-side: Attempting to fetch artworks from Airtable...'
-      )
-      const airtableData = await fetchArtworksFromAirtable()
-
-      if (airtableData && airtableData.length > 0) {
-        console.log(
-          `✅ Successfully fetched ${airtableData.length} artworks from Airtable`
-        )
-        return airtableData
-      } else {
-        console.warn('⚠️ No artworks found in Airtable, using fallback data')
-        return fallbackArtworksData
+      const supabaseData = await fetchArtworksFromSupabase()
+      if (supabaseData && supabaseData.length > 0) {
+        return supabaseData
       }
+      console.warn('⚠️ No artworks from Supabase, using fallback data')
+      return fallbackArtworksData
     } catch (error) {
-      console.error('❌ Error fetching artworks from Airtable:', error)
-      console.log('🔄 Using fallback data')
+      console.error('❌ Error fetching artworks from Supabase:', error)
       return fallbackArtworksData
     }
   } else {
@@ -614,21 +601,9 @@ export async function getFeaturedArtworks(
   const isServer = typeof window === 'undefined'
 
   if (isServer) {
-    // 서버 사이드: Airtable에 직접 접근
-    try {
-      console.log(
-        '🔍 Server-side: Attempting to fetch featured artworks from Airtable...'
-      )
-      const airtableData = await fetchFeaturedArtworks(limit)
-      if (airtableData && airtableData.length > 0) {
-        console.log(
-          `✅ Successfully fetched ${airtableData.length} featured artworks from Airtable`
-        )
-        return airtableData
-      }
-    } catch (error) {
-      console.warn('Failed to fetch featured artworks from Airtable:', error)
-    }
+    // 서버 사이드: 전체 작품(Supabase → 폴백)에서 featured 만 고른다
+    const featured = (await getArtworks()).filter((artwork) => artwork.featured)
+    if (featured.length > 0) return featured.slice(0, limit)
   } else {
     // 클라이언트 사이드: API를 통해 모든 작품을 가져온 후 featured 필터링
     try {
@@ -670,21 +645,11 @@ export async function getTreasureArtworks(): Promise<Artwork[]> {
   const isServer = typeof window === 'undefined'
 
   if (isServer) {
-    // 서버 사이드: Airtable에 직접 접근
-    try {
-      console.log(
-        '🔍 Server-side: Attempting to fetch treasure artworks from Airtable...'
-      )
-      const airtableData = await fetchTreasureArtworks()
-      if (airtableData.length > 0) {
-        console.log(
-          `✅ Successfully fetched ${airtableData.length} treasure artworks from Airtable`
-        )
-        return airtableData
-      }
-    } catch (error) {
-      console.warn('Failed to fetch treasure artworks from Airtable:', error)
-    }
+    // 서버 사이드: 전체 작품(Supabase → 폴백)에서 treasure 만 고른다
+    const treasure = (await getArtworks()).filter(
+      (artwork) => artwork.category === 'treasure'
+    )
+    if (treasure.length > 0) return treasure
   } else {
     // 클라이언트 사이드: API를 통해 모든 작품을 가져온 후 treasure 필터링
     try {

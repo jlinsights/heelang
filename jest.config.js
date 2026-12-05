@@ -47,10 +47,10 @@ const customJestConfig = {
   // 실제 커버리지보다 조금 낮게 잡는다. 테스트를 늘리면 이 값도 함께 올린다.
   coverageThreshold: {
     global: {
-      branches: 17,
-      functions: 18,
-      lines: 24,
-      statements: 24,
+      branches: 20,
+      functions: 21,
+      lines: 27,
+      statements: 27,
     },
   },
   

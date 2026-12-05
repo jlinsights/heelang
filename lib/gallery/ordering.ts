@@ -116,11 +116,15 @@ const MEASURED_RATIOS: Readonly<Record<string, number>> = imageRatios
  */
 export function ratioFromArtwork(
   artwork: Pick<Artwork, 'aspectRatio' | 'dimensions'> &
-    Partial<Pick<Artwork, 'imageUrl'>>
+    Partial<Pick<Artwork, 'imageUrl' | 'imageWidth' | 'imageHeight'>>
 ): number {
-  const measured = artwork.imageUrl
-    ? MEASURED_RATIOS[artwork.imageUrl]
-    : undefined
+  // Supabase 작품은 사진 픽셀 크기를 함께 가진다. 로컬 폴백 작품은 매니페스트에서 찾는다.
+  const measured =
+    artwork.imageWidth && artwork.imageHeight
+      ? artwork.imageWidth / artwork.imageHeight
+      : artwork.imageUrl
+        ? MEASURED_RATIOS[artwork.imageUrl]
+        : undefined
   return (
     (measured && Math.min(MAX_RATIO, Math.max(MIN_RATIO, measured))) ??
     parseRatioString(artwork.aspectRatio) ??

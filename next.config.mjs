@@ -4,6 +4,12 @@ import { fileURLToPath } from "url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
+// 작품 사진은 brushways Supabase 공개 저장소(artworks/heelang/…)에서 온다.
+const SUPABASE_ORIGIN = new URL(
+  process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    "https://clmkmhxttyiazomfqwmd.supabase.co"
+).origin;
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   eslint: {
@@ -20,6 +26,13 @@ const nextConfig = {
     domains: [
       "imagedelivery.net",
       // 필요시 다른 외부 도메인도 추가
+    ],
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: new URL(SUPABASE_ORIGIN).hostname,
+        pathname: "/storage/v1/object/public/artworks/heelang/**",
+      },
     ],
   },
   // Vercel 배포를 위해 output: export 제거
@@ -93,7 +106,7 @@ const nextConfig = {
               "script-src 'self' 'unsafe-eval' 'unsafe-inline'",
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "font-src 'self' https://fonts.gstatic.com",
-              "img-src 'self' data: blob:",
+              `img-src 'self' data: blob: ${SUPABASE_ORIGIN}`,
               "connect-src 'self'",
               "media-src 'self'",
               "object-src 'none'",

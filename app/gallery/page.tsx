@@ -8,8 +8,8 @@ export const dynamic = 'force-static' // can be revalidated via tag
 
 // 자기 /api/artworks 를 HTTP 로 부르면 빌드 시점엔 서버가 없어 빈 목록이 정적 HTML 에 박힌다.
 // 그러면 클라이언트가 폴백 → 실데이터로 두 번 갈아 끼우며 레이아웃이 밀린다(CLS 0.13~0.31).
-// 작품 상세 페이지처럼 Airtable 을 직접 읽고, 'artworks' 태그로 재검증한다.
-const getCachedArtworks = unstable_cache(getArtworks, ['gallery-artworks'], {
+// 작품 상세 페이지처럼 Supabase 를 직접 읽고, 'artworks' 태그로 재검증한다.
+const getCachedArtworks = unstable_cache(getArtworks, ['heelang-artworks-supabase'], {
   tags: ['artworks'],
   revalidate: 3600,
 })

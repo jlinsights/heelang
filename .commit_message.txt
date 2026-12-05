@@ -1,1 +1,1 @@
-✉️ fix: set Reply-To on contact form mail so the artist's reply goes to the visitor, not the sender account
+🗄️ Read artworks from the brushways Supabase project (heelang_artworks table + artworks/heelang/ storage) instead of Airtable; local images stay as fallback

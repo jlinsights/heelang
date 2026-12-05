@@ -10,7 +10,8 @@
 2025 개인전 「길 道 (Way)」 전시 사이트로 시작했지만 전시는 끝났고, 이제 전시는
 `/exhibitions` 아카이브의 한 기록이다 — 사이트 이름·제목에 전시 이름을 쓰지
 않는다(`lib/site.ts`, `__tests__/lib/site-identity.test.ts`). Next.js App Router
-기반이며, 작품·작가 정보는 Airtable 에서 읽는다.
+기반이며, 작품은 Supabase(brushways 프로젝트의 `heelang_artworks`), 작가 정보는
+Airtable 에서 읽는다.
 
 - 누구를 위한 사이트인지·말투는 `PRODUCT.md`, 시각 규칙("The Quiet Scroll
   Room")은 `DESIGN.md`, 화면 문구·표기는 `COPY.md` 가 기록처다. 화면을 바꾸기 전에 셋 다 읽는다
@@ -59,8 +60,10 @@ node scripts/image-ratios.js # 작품 이미지 픽셀 비율 → lib/gallery/im
   바꿔 일괄 재스타일링할 수 있게. 새 색을 만들지 않고, `gold` 는 1–2px 선·밑줄에만
   쓴다(`DESIGN.md`)
 - **State**: React hooks (전역 상태 저장소 없음)
-- **CMS**: Airtable (`Artworks`, `Artist` 테이블)
-- **Images**: `public/Images/` 로컬 파일 + next/image, sharp
+- **데이터**: 작품 = Supabase brushways 프로젝트의 `heelang_artworks` 테이블 + 공개
+  저장소 `artworks/heelang/`. 작가 = Airtable `Artist`
+- **Images**: 작품 사진은 Supabase 저장소 + next/image(`remotePatterns`).
+  `public/Images/` 는 작가 사진과 작품 폴백용
 - **Deploy**: Vercel, ISR (`revalidateTag('artworks')`)
 
 ### 디렉터리
@@ -71,7 +74,7 @@ HEELANG/
 │   ├── api/                 # Airtable 연동 API (artworks, artist, contact …)
 │   ├── page.tsx             # 홈 — components/home/* 조립만 한다
 │   ├── gallery/
-│   │   ├── page.tsx         # 서버: Airtable 직접 조회(unstable_cache, 'artworks' 태그)
+│   │   ├── page.tsx         # 서버: Supabase 직접 조회(unstable_cache, 'artworks' 태그)
 │   │   ├── gallery-client.tsx # 필터·정렬·보기 전환·페이지네이션
 │   │   ├── loading.tsx      # 그리드와 같은 비율 상자 스켈레톤
 │   │   └── [slug]/          # 작품 상세 (generateStaticParams, 이전/다음 계산)
@@ -89,7 +92,8 @@ HEELANG/
 │   ├── art-navigation.tsx   # 상단 내비게이션 (NavigationSpacer 와 함께)
 │   └── ui/                  # shadcn/ui 중 쓰는 8개만 (button·input·sheet 등). 새 부품은 필요할 때 shadcn CLI 로 추가
 ├── lib/
-│   ├── airtable.ts          # Airtable → Artwork 매핑
+│   ├── supabase/heelang-artworks.ts # 작품 조회(Supabase) — row → Artwork, 사진 주소
+│   ├── airtable.ts          # Airtable 연동 (작가 정보. 작품 매핑은 옛 코드)
 │   ├── artworks.ts          # getArtworks() + fallbackArtworksData
 │   ├── artist.ts            # fetchArtist() — Airtable 작가 정보, 없으면 null(폴백 없음)
 │   ├── artist-profile.ts    # 작가 이름·한자·소개 문장·사진 (홈·작품 상세 공용)
@@ -107,20 +111,28 @@ HEELANG/
 
 ### 데이터
 
-1. **Airtable** (`AIRTABLE_API_KEY`, `AIRTABLE_BASE_ID`) 이 기본 출처. 테이블은
-   `Artworks`·`Artist` 둘뿐이다 — **Exhibitions 테이블은 없다**
-2. **작품 폴백**: `lib/artworks.ts` 의 `fallbackArtworksData` — Airtable 을 못
-   쓰면 사용
-3. **작가 정보는 폴백이 없다.** Airtable 이 없으면 `/artist` 는 "작가 정보를
+1. **작품 = Supabase** (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`).
+   brushways 프로젝트(`clmkmhxttyiazomfqwmd`)의 `public.heelang_artworks` 테이블과
+   공개 저장소 `artworks` 의 `heelang/{year}/{slug}-{thumb,medium,large}.jpg`. 같은
+   프로젝트의 `public.artworks` 는 brushways.org 가 전부 보여 주는 테이블이라 **섞지
+   않는다**. RLS 는 `published` 행 읽기만 허용, 쓰기는 secret 키로만.
+   스키마 기록: `supabase/migrations/`. 비율은 테이블의 `image_width`·`image_height`
+2. **작가 = Airtable** (`AIRTABLE_API_KEY`, `AIRTABLE_BASE_ID`). 테이블은
+   `Artworks`·`Artist` 둘뿐이다 — **Exhibitions 테이블은 없다**. Airtable
+   `Artworks` 는 2026-12-05 Supabase 로 옮긴 원본으로, 사이트는 더 읽지 않는다
+3. **작품 폴백**: `lib/artworks.ts` 의 `fallbackArtworksData`(로컬 `public/Images`
+   경로) — Supabase 설정이 없거나 요청이 실패하면 사용
+4. **작가 정보는 폴백이 없다.** Airtable 이 없으면 `/artist` 는 "작가 정보를
    불러올 수 없습니다" 를 보여 준다(Preview 배포가 그렇다 — 아래 배포 참조).
    `/api/artist` 도 같다 — 데이터가 없으면 503 을 돌려주고, 홈은 기본 작가
    사진을 쓴다
-4. **전시 이력**: `Artist.exhibitions`(다중 선택, 한 줄 = "연도 | 구분 | 제목 |
+5. **전시 이력**: `Artist.exhibitions`(다중 선택, 한 줄 = "연도 | 구분 | 제목 |
    장소")를 `lib/exhibitions.ts` 가 파싱한다. Airtable 을 못 쓰면 같은 내용의
    사본 `EXHIBITIONS_SNAPSHOT` 을 쓴다. 기록 페이지가 있는 전시는
    `EXHIBITION_PAGES` 에 제목 → 경로를 추가한다
-5. **이미지**: `imageUrl` 은 Airtable 값이 아니라 `slug`·`year` 로 만든 로컬
-   경로 (`-medium.jpg`). 크기별 파일은 `-thumb.jpg`, `-medium.jpg`, `-large.jpg`
+6. **이미지**: Supabase 작품의 `imageUrl` 은 저장소의 `-medium.jpg` 공개 주소.
+   폴백 작품은 `slug`·`year` 로 만든 로컬 경로. 크기별 파일은 `-thumb.jpg`,
+   `-medium.jpg`, `-large.jpg`
 
 ⚠️ **작가 이력·소장처·활동지를 지어내지 말 것.** 예전 폴백 작가 데이터("먹의
 향기 - 갤러리 현대", 소장처 4곳, "서울에서 활동" 등)는 전부 가짜였고 삭제했다.
@@ -202,7 +214,11 @@ HEELANG/
 ## 환경 변수
 
 ```bash
-# Airtable (없으면 로컬 폴백 데이터)
+# 작품 = brushways Supabase (공개 값 — 없으면 로컬 폴백 데이터)
+NEXT_PUBLIC_SUPABASE_URL=https://clmkmhxttyiazomfqwmd.supabase.co
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+
+# 작가 정보 = Airtable
 AIRTABLE_API_KEY=your_airtable_api_key
 AIRTABLE_BASE_ID=your_airtable_base_id
 
@@ -231,7 +247,7 @@ SMTP_PASS=your_smtp_password
 - 문구·경로 규칙 테스트 다수는 소스 파일을 읽어 문자열을 확인한다. 포매터가 긴
   줄을 나누므로 여러 단어 문구는 공백을 하나로 모아 비교한다
   (`footer-copyright.test.ts` 참조)
-- Airtable 호출은 mock
+- Airtable·Supabase 호출은 mock
 - E2E·시각 회귀 테스트는 아직 없다. 레이아웃 변경은 실제 브라우저로 320·768·
   1024·1440 폭에서 가로 넘침과 CLS(layout-shift `sources`)를 확인한다.
 
@@ -240,11 +256,14 @@ SMTP_PASS=your_smtp_password
 ### 작품 추가
 
 1. 최적화 이미지를 `public/Images/Artworks/{year}/` 에 추가
-   (`npm run optimize-images`)
-2. `node scripts/image-ratios.js` 로 비율 매니페스트 갱신
-3. Airtable `Artworks` 테이블 또는 `lib/artworks.ts` 의 `fallbackArtworksData`
-   수정
-4. slug 규칙: `heelang-{title}-{year}`
+   (`npm run optimize-images`) — thumb·medium·large 세 크기
+2. Airtable `Artworks` 에 행을 추가(slug 규칙: `heelang-{title}-{year}`)
+3. `node --env-file=.env.local --env-file=../brushways-web/.env.local scripts/migrate-artworks-to-supabase.mjs`
+   — Airtable 행과 사진을 Supabase 로 올린다(slug 기준 upsert, 다시 돌려도 안전).
+   `--dry-run` 으로 먼저 확인. secret 키는 brushways-web `.env.local` 의
+   `SUPABASE_SECRET_KEY` 를 읽고, 출력하지 않는다
+4. 운영 반영: 1시간 안에 자동 갱신되거나, `POST /api/revalidate` 로 즉시
+5. 폴백 데이터도 맞추려면 `node scripts/image-ratios.js` 와 `fallbackArtworksData`
 
 ### 스타일 변경
 
@@ -262,13 +281,13 @@ SMTP_PASS=your_smtp_password
   goodman-ksways --project heelang` 으로 연결한다(`.vercel/` 은 git 제외)
 - 도메인: heelang.orientalcalligraphy.org, heelang.vercel.app
 - 환경 변수는 Vercel 대시보드(Production·Preview·Development)에 설정.
-  Airtable 키는 Production 에만 있어 Preview 배포는 로컬 폴백 데이터를 쓴다.
-  그래서 **Preview 의 `/artist` 는 항상 오류 화면**이다 — 작가 페이지는 로컬
+  Supabase 공개 값은 세 환경 모두에 있어 Preview 도 실제 작품을 보여 준다.
+  Airtable 키는 Production 에만 있어 **Preview 의 `/artist` 는 항상 오류 화면**이다 — 작가 페이지는 로컬
   (`.env.local`)이나 운영에서 확인한다
 - 서비스 워커가 옛 CSS·HTML 을 내줄 수 있다. 브라우저 검증은 서비스 워커를
   우회해서(DevTools "Bypass for network", CDP `Network.setBypassServiceWorker`)
   한다
-- ISR: Airtable 웹훅이 `POST /api/revalidate` 에
+- ISR: 작품 데이터는 1시간마다 다시 읽는다. 즉시 반영하려면 `POST /api/revalidate` 에
   `{ "tag": "artworks", "secret": … }` 를 보내면 `revalidateTag('artworks')` 로
   갤러리 정적 페이지가 갱신된다 (`REVALIDATE_SECRET` 이 설정돼 있으면 secret
   일치 필요)

@@ -1,4 +1,4 @@
-import { fetchArtworksFromAirtable } from '@/lib/airtable'
+import { fetchArtworksFromSupabase } from '@/lib/supabase/heelang-artworks'
 import type { Artwork } from '@/lib/types'
 import { NextRequest, NextResponse } from 'next/server'
 
@@ -18,16 +18,16 @@ async function getCachedArtworks(): Promise<Artwork[]> {
 
   // 새로운 데이터 가져오기
   // 오류는 캐시하지 않고 호출자(GET/POST)로 전파해 실패 응답을 내보낸다
-  const artworks = await fetchArtworksFromAirtable()
+  const artworks = await fetchArtworksFromSupabase()
 
   if (artworks && artworks.length > 0) {
     cachedArtworks = artworks
     cacheTimestamp = now
-    console.log(`✅ Cached ${artworks.length} artworks from Airtable`)
+    console.log(`✅ Cached ${artworks.length} artworks from Supabase`)
     return artworks
   }
 
-  console.warn('⚠️ No artworks from Airtable')
+  console.warn('⚠️ No artworks from Supabase')
   cachedArtworks = []
   cacheTimestamp = now
   return []

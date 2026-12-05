@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Copies every HEELANG artwork from Airtable + public/Images/Artworks into the
+// Copies every HEELANG artwork from Airtable + public/Images/Artworks (sized
+// images) + assets/artwork-originals (originals, not deployed) into the
 // brushways Supabase project: rows → public.heelang_artworks, images → bucket
 // "artworks" under heelang/{year}/{slug}.{hash}-{thumb,medium,large}.jpg.
 //
@@ -29,6 +30,8 @@ import sharp from 'sharp'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const LOCAL_DIR = path.join(ROOT, 'public', 'Images', 'Artworks')
+// 원본은 public/ 밖에 둔다 — public/ 에 있으면 사이트가 누구에게나 내준다.
+const ORIGINALS_DIR = path.join(ROOT, 'assets', 'artwork-originals')
 const BUCKET = 'artworks'
 const ORIGINALS_BUCKET = 'heelang-originals'
 const STORAGE_PREFIX = 'heelang'
@@ -114,7 +117,7 @@ async function imagePathFor(row) {
 }
 
 const localOriginal = (row) =>
-  path.join(LOCAL_DIR, String(row.year), `${row.slug}.jpg`)
+  path.join(ORIGINALS_DIR, String(row.year), `${row.slug}.jpg`)
 
 const originalObjectPath = (row) =>
   `${STORAGE_PREFIX}/${row.year}/${row.slug}.jpg`

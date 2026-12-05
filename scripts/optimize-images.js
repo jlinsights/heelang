@@ -50,10 +50,18 @@ function findImageFiles(dir, fileList = []) {
   return fileList
 }
 
+// 원본은 배포되지 않는 assets/artwork-originals/{연도}/ 에 두고, 축소본만
+// public/Images/Artworks/{연도}/ 에 만든다. 원본을 public/ 에 두면 사이트가 누구에게나
+// 내준다(__tests__/lib/artwork-originals-not-public.test.ts).
+const ORIGINALS_DIR = 'assets/artwork-originals'
+const OUTPUT_DIR = 'public/Images/Artworks'
+
 // 이미지 최적화 함수
 async function optimizeImage(inputPath, config) {
-  const { dir, name, ext } = path.parse(inputPath)
-  const outputPath = path.join(dir, `${name}${config.suffix}${ext}`)
+  const { name } = path.parse(inputPath)
+  const outDir = path.join(OUTPUT_DIR, path.relative(ORIGINALS_DIR, path.dirname(inputPath)))
+  fs.mkdirSync(outDir, { recursive: true })
+  const outputPath = path.join(outDir, `${name}${config.suffix}.jpg`)
 
   try {
     await sharp(inputPath)
@@ -92,7 +100,7 @@ async function optimizeImage(inputPath, config) {
 
 // 메인 실행 함수
 async function main() {
-  const artworksDir = 'public/Images/Artworks'
+  const artworksDir = ORIGINALS_DIR
 
   if (!fs.existsSync(artworksDir)) {
     console.error('❌ Artworks 디렉토리가 존재하지 않습니다:', artworksDir)

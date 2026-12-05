@@ -1,1 +1,1 @@
-🗄️ feat: archive full-resolution artwork originals in private Supabase bucket heelang-originals
+🔒 fix: move artwork originals out of public/ so the site no longer serves them; archive them in private bucket heelang-originals

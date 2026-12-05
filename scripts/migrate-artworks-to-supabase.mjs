@@ -10,6 +10,9 @@
 // - Image paths carry a content hash (heelang/{year}/{slug}.{hash}-{size}.jpg),
 //   so a replaced image gets a new URL and the 1-year cache never serves the
 //   old one. Unchanged images keep their path and are not re-uploaded.
+// - Full-resolution originals ({slug}.jpg) go to the PRIVATE bucket
+//   "heelang-originals" at heelang/{year}/{slug}.jpg (archive only; the site
+//   never reads it). Uploaded only when the stored file's MD5 eTag differs.
 //
 // Usage (secrets are read from env files, never printed):
 //   node --env-file=.env.local --env-file=../brushways-web/.env.local \
@@ -27,6 +30,7 @@ import sharp from 'sharp'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const LOCAL_DIR = path.join(ROOT, 'public', 'Images', 'Artworks')
 const BUCKET = 'artworks'
+const ORIGINALS_BUCKET = 'heelang-originals'
 const STORAGE_PREFIX = 'heelang'
 const SIZES = ['thumb', 'medium', 'large']
 const TABLE = 'heelang_artworks'
@@ -109,6 +113,38 @@ async function imagePathFor(row) {
   return `${STORAGE_PREFIX}/${row.year}/${row.slug}.${hash.digest('hex').slice(0, 10)}`
 }
 
+const localOriginal = (row) =>
+  path.join(LOCAL_DIR, String(row.year), `${row.slug}.jpg`)
+
+const originalObjectPath = (row) =>
+  `${STORAGE_PREFIX}/${row.year}/${row.slug}.jpg`
+
+const md5 = (buffer) => createHash('md5').update(buffer).digest('hex')
+
+// 비공개 저장소에 이미 있는 원본의 MD5(eTag). 경로 → md5
+async function fetchExistingOriginals(years) {
+  const existing = new Map()
+  for (const year of years) {
+    const prefix = `${STORAGE_PREFIX}/${year}`
+    const res = await fetch(
+      `${env.supabaseUrl}/storage/v1/object/list/${ORIGINALS_BUCKET}`,
+      {
+        method: 'POST',
+        headers: { ...supabaseHeaders, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prefix, limit: 1000 }),
+      }
+    )
+    if (!res.ok) {
+      throw new Error(`원본 목록 조회 실패: ${res.status} ${await res.text()}`)
+    }
+    for (const item of await res.json()) {
+      const etag = item.metadata?.eTag?.replace(/"/g, '')
+      if (etag) existing.set(`${prefix}/${item.name}`, etag)
+    }
+  }
+  return existing
+}
+
 async function fetchExistingImagePaths() {
   const res = await fetch(
     `${env.supabaseUrl}/rest/v1/${TABLE}?select=slug,image_path`,
@@ -119,26 +155,46 @@ async function fetchExistingImagePaths() {
   return new Map(rows.map((r) => [r.slug, r.image_path]))
 }
 
-async function uploadImage(row, size) {
-  const body = await readFile(localFile(row, size))
-  const objectPath = `${row.image_path}-${size}.jpg`
+async function uploadObject(bucket, objectPath, body, cacheControl) {
   const res = await fetch(
-    `${env.supabaseUrl}/storage/v1/object/${BUCKET}/${objectPath}`,
+    `${env.supabaseUrl}/storage/v1/object/${bucket}/${objectPath}`,
     {
       method: 'POST',
       headers: {
         ...supabaseHeaders,
         'Content-Type': 'image/jpeg',
-        // 경로에 내용 해시가 있어 같은 주소의 내용은 바뀌지 않는다.
-        'Cache-Control': '31536000',
+        'Cache-Control': cacheControl,
         'x-upsert': 'true',
       },
       body,
     }
   )
   if (!res.ok) {
-    throw new Error(`업로드 실패 ${objectPath}: ${res.status} ${await res.text()}`)
+    throw new Error(`업로드 실패 ${bucket}/${objectPath}: ${res.status} ${await res.text()}`)
   }
+}
+
+async function uploadImage(row, size) {
+  const body = await readFile(localFile(row, size))
+  // 경로에 내용 해시가 있어 같은 주소의 내용은 바뀌지 않는다.
+  await uploadObject(BUCKET, `${row.image_path}-${size}.jpg`, body, '31536000')
+}
+
+// 원본 중 비공개 저장소에 없거나 내용이 다른 것. 로컬 원본이 없는 작품은 건너뛴다.
+async function findChangedOriginals(rows) {
+  const existing = await fetchExistingOriginals(new Set(rows.map((r) => r.year)))
+  const changed = []
+  const missingLocal = []
+  for (const row of rows) {
+    const body = await readFile(localOriginal(row)).catch(() => null)
+    if (!body) {
+      missingLocal.push(row.slug)
+      continue
+    }
+    const objectPath = originalObjectPath(row)
+    if (existing.get(objectPath) !== md5(body)) changed.push({ objectPath, body })
+  }
+  return { changed, missingLocal }
 }
 
 async function upsertRows(rows) {
@@ -185,8 +241,14 @@ async function main() {
   const existing = await fetchExistingImagePaths()
   const changed = rows.filter((r) => existing.get(r.slug) !== r.image_path)
 
+  const originals = await findChangedOriginals(rows)
+  if (originals.missingLocal.length > 0) {
+    console.log(`로컬 원본 없음(건너뜀): ${originals.missingLocal.join(', ')}`)
+  }
+
   if (DRY_RUN) {
     console.log(`[dry-run] 행 ${rows.length}개 저장 예정, 사진 바뀐 작품 ${changed.length}점`)
+    console.log(`[dry-run] 원본 올릴 파일 ${originals.changed.length}개 (${ORIGINALS_BUCKET})`)
     console.log(changed.map((r) => `${r.image_path} ${r.image_width}x${r.image_height}`).join('\n'))
     console.log(`보내는 칸: ${Object.keys(rows[0] ?? {}).join(', ')}`)
     return
@@ -200,6 +262,11 @@ async function main() {
     }
   }
   console.log(`파일 ${uploaded}개 업로드`)
+
+  for (const { objectPath, body } of originals.changed) {
+    await uploadObject(ORIGINALS_BUCKET, objectPath, body, '3600')
+  }
+  console.log(`원본 ${originals.changed.length}개 업로드 (${ORIGINALS_BUCKET})`)
 
   await upsertRows(rows)
   console.log(`행 ${rows.length}개 저장 (${TABLE})`)

@@ -147,11 +147,13 @@ HEELANG/
 주소가 같아야 한다(`__tests__/lib/contact-email.test.ts`). `/exhibitions/gil` 의
 연락처는 전시 당시 기록이라 따로 둔다.
 
-⚠️ **운영 문의 폼은 지금 메일을 보내지 못한다.** Vercel Production 에
-`SMTP_USER`·`SMTP_PASS` 가 없어 `/api/contact` 가 500 을 돌려준다(2026-11-01 실제
-제출로 확인). 고치려면 발신 Gmail 앱 비밀번호를 사람이 직접 등록해야 한다 —
-에이전트는 비밀번호를 다루지 않는다. 등록 전까지 실제 연락 수단은 문의
-페이지의 이메일·전화다.
+**운영 문의 폼은 메일을 보낸다(2026-12-05 실제 제출·작가 회신으로 확인).**
+발신 계정은 `info@orientalcalligraphy.org`(Google Workspace, 앱 비밀번호)이고
+Vercel Production 의 `SMTP_USER`·`SMTP_PASS` 에 사람이 직접 등록했다 —
+에이전트는 비밀번호를 다루지 않는다. 받는 사람은 `CONTACT_EMAIL`, `Reply-To` 는
+문의한 방문자라 작가가 '답장'만 누르면 방문자에게 간다. 앱 비밀번호를 바꾸면
+Vercel 값도 바꾸고 재배포해야 한다. 폼이 500 을 돌려주면 먼저 Vercel 런타임
+로그의 `Contact form error` 를 본다.
 
 ⚠️ **이름과 저작권 표기.** 사이트 이름·설치 앱 이름(`manifest.json`, layout 의
 `application-name`)은 `SITE_NAME`("희랑 공경순")이다. 푸터 저작권은
@@ -231,7 +233,7 @@ REVALIDATE_SECRET=your_secret
 
 # 문의 폼 메일 발송 (app/api/contact/route.ts, nodemailer)
 # 받는 주소는 환경 변수가 아니라 lib/site.ts 의 CONTACT_EMAIL
-# ⚠️ Production 에 아직 없음 → 문의 폼 500 (위 '데이터' 절 참조)
+# Production 에 등록됨(2026-12-05, 발신 info@orientalcalligraphy.org) — 값은 Vercel 에만
 SMTP_HOST=smtp.gmail.com   # 기본값
 SMTP_PORT=587              # 기본값
 SMTP_USER=your_smtp_user

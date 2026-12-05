@@ -1,1 +1,1 @@
-🧯 Show an empty list when no artwork is published, keep Airtable available semantics, and bypass the data cache on API refresh
+📝 docs: record that the production contact form now sends mail (SMTP registered, Reply-To to visitor)

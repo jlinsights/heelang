@@ -113,7 +113,8 @@ HEELANG/
 
 1. **작품 = Supabase** (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`).
    brushways 프로젝트(`clmkmhxttyiazomfqwmd`)의 `public.heelang_artworks` 테이블과
-   공개 저장소 `artworks` 의 `heelang/{year}/{slug}-{thumb,medium,large}.jpg`. 같은
+   공개 저장소 `artworks` 의 `heelang/{year}/{slug}.{해시}-{thumb,medium,large}.jpg`
+   (해시 = 사진 내용 — 사진을 바꾸면 주소가 바뀌어 1년 캐시가 옛 사진을 내주지 않는다). 같은
    프로젝트의 `public.artworks` 는 brushways.org 가 전부 보여 주는 테이블이라 **섞지
    않는다**. RLS 는 `published` 행 읽기만 허용, 쓰기는 secret 키로만.
    스키마 기록: `supabase/migrations/`. 비율은 테이블의 `image_width`·`image_height`
@@ -260,6 +261,8 @@ SMTP_PASS=your_smtp_password
 2. Airtable `Artworks` 에 행을 추가(slug 규칙: `heelang-{title}-{year}`)
 3. `node --env-file=.env.local --env-file=../brushways-web/.env.local scripts/migrate-artworks-to-supabase.mjs`
    — Airtable 행과 사진을 Supabase 로 올린다(slug 기준 upsert, 다시 돌려도 안전).
+   Supabase 에서 비공개(`published=false`)로 바꾼 작품은 다시 돌려도 비공개로 남고,
+   사진이 안 바뀐 작품은 다시 올리지 않는다.
    `--dry-run` 으로 먼저 확인. secret 키는 brushways-web `.env.local` 의
    `SUPABASE_SECRET_KEY` 를 읽고, 출력하지 않는다
 4. 운영 반영: 1시간 안에 자동 갱신되거나, `POST /api/revalidate` 로 즉시

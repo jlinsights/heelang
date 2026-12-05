@@ -19,7 +19,8 @@ create table public.heelang_artworks (
   featured boolean not null default false,
   available boolean not null default true,
   -- Storage path prefix in bucket "artworks", without size suffix:
-  -- heelang/{year}/{slug} → {prefix}-thumb.jpg / -medium.jpg / -large.jpg
+  -- heelang/{year}/{slug}.{content-hash} → {prefix}-thumb.jpg / -medium.jpg / -large.jpg
+  -- (the hash changes when the image changes, so URLs never serve a stale image)
   image_path text not null,
   image_width integer not null check (image_width > 0),
   image_height integer not null check (image_height > 0),

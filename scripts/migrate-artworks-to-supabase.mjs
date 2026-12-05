@@ -1,10 +1,15 @@
 #!/usr/bin/env node
 // Copies every HEELANG artwork from Airtable + public/Images/Artworks into the
 // brushways Supabase project: rows → public.heelang_artworks, images → bucket
-// "artworks" under heelang/{year}/{slug}-{thumb,medium,large}.jpg.
+// "artworks" under heelang/{year}/{slug}.{hash}-{thumb,medium,large}.jpg.
 //
-// Idempotent: rows upsert on slug, files upload with x-upsert. Safe to re-run
-// after editing Airtable or replacing an image.
+// Idempotent: rows upsert on slug. Safe to re-run after editing Airtable or
+// replacing an image.
+// - `published` is never sent, so an artwork hidden in Supabase stays hidden
+//   (new rows get the column default, true).
+// - Image paths carry a content hash (heelang/{year}/{slug}.{hash}-{size}.jpg),
+//   so a replaced image gets a new URL and the 1-year cache never serves the
+//   old one. Unchanged images keep their path and are not re-uploaded.
 //
 // Usage (secrets are read from env files, never printed):
 //   node --env-file=.env.local --env-file=../brushways-web/.env.local \
@@ -13,6 +18,7 @@
 // Needs: AIRTABLE_API_KEY, AIRTABLE_BASE_ID, NEXT_PUBLIC_SUPABASE_URL,
 //        SUPABASE_SECRET_KEY
 
+import { createHash } from 'node:crypto'
 import { readFile, access } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -89,13 +95,28 @@ function toRow(record) {
     tags: Array.isArray(f.tags) ? f.tags : [],
     featured: f.featured === true,
     available: f.available === true,
-    image_path: `${STORAGE_PREFIX}/${year}/${slug}`,
-    published: true,
   }
 }
 
 const localFile = (row, size) =>
   path.join(LOCAL_DIR, String(row.year), `${row.slug}-${size}.jpg`)
+
+// 세 크기 파일 내용으로 만든 짧은 해시. 사진이 바뀌면 경로가 바뀐다.
+async function imagePathFor(row) {
+  const hash = createHash('sha256')
+  for (const size of SIZES) hash.update(await readFile(localFile(row, size)))
+  return `${STORAGE_PREFIX}/${row.year}/${row.slug}.${hash.digest('hex').slice(0, 10)}`
+}
+
+async function fetchExistingImagePaths() {
+  const res = await fetch(
+    `${env.supabaseUrl}/rest/v1/${TABLE}?select=slug,image_path`,
+    { headers: supabaseHeaders }
+  )
+  if (!res.ok) throw new Error(`기존 행 조회 실패: ${res.status} ${await res.text()}`)
+  const rows = await res.json()
+  return new Map(rows.map((r) => [r.slug, r.image_path]))
+}
 
 async function uploadImage(row, size) {
   const body = await readFile(localFile(row, size))
@@ -107,6 +128,7 @@ async function uploadImage(row, size) {
       headers: {
         ...supabaseHeaders,
         'Content-Type': 'image/jpeg',
+        // 경로에 내용 해시가 있어 같은 주소의 내용은 바뀌지 않는다.
         'Cache-Control': '31536000',
         'x-upsert': 'true',
       },
@@ -148,20 +170,29 @@ async function main() {
     }
     // 화면에 쓰는 medium 의 실제 픽셀 크기를 저장한다(비율 계산용).
     const meta = await sharp(localFile(row, 'medium')).metadata()
-    rows.push({ ...row, image_width: meta.width, image_height: meta.height })
+    rows.push({
+      ...row,
+      image_path: await imagePathFor(row),
+      image_width: meta.width,
+      image_height: meta.height,
+    })
   }
 
   const slugs = new Set(rows.map((r) => r.slug))
   if (slugs.size !== rows.length) throw new Error('slug 중복이 있습니다.')
 
+  const existing = await fetchExistingImagePaths()
+  const changed = rows.filter((r) => existing.get(r.slug) !== r.image_path)
+
   if (DRY_RUN) {
-    console.log(`[dry-run] 행 ${rows.length}개, 파일 ${rows.length * SIZES.length}개`)
-    console.log(rows.map((r) => `${r.image_path} ${r.image_width}x${r.image_height}`).join('\n'))
+    console.log(`[dry-run] 행 ${rows.length}개 저장 예정, 사진 바뀐 작품 ${changed.length}점`)
+    console.log(changed.map((r) => `${r.image_path} ${r.image_width}x${r.image_height}`).join('\n'))
+    console.log(`보내는 칸: ${Object.keys(rows[0] ?? {}).join(', ')}`)
     return
   }
 
   let uploaded = 0
-  for (const row of rows) {
+  for (const row of changed) {
     for (const size of SIZES) {
       await uploadImage(row, size)
       uploaded += 1

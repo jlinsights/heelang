@@ -1,1 +1,1 @@
-🗄️ Read artworks from the brushways Supabase project (heelang_artworks table + artworks/heelang/ storage) instead of Airtable; local images stay as fallback
+🔁 Keep published state on artwork re-sync and use content-hashed image paths so replaced images never hit the 1-year cache

@@ -53,6 +53,9 @@ export async function POST(request: NextRequest) {
     const mailOptions = {
       from: `"희랑 갤러리 문의" <${process.env.SMTP_USER}>`,
       to: CONTACT_EMAIL,
+      // 작가가 '답장'을 누르면 발신 계정이 아니라 문의한 방문자에게 가게 한다.
+      // 객체 형태라 이름의 따옴표·꺾쇠는 nodemailer 가 헤더용으로 처리한다(HTML 이스케이프 전 원문).
+      replyTo: { name: parsed.name, address: parsed.email },
       subject: `[희랑 갤러리 문의] ${parsed.subject}`,
       // 사이트 색(DESIGN.md)과 같은 값. 메일 앱은 CSS 변수를 못 읽어 값을 그대로 쓴다.
       html: `

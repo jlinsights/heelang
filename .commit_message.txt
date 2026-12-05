@@ -1,1 +1,1 @@
-🧪 chore: set Jest coverage threshold as a floor just below current coverage so test:ci passes and guards against regression
+✉️ fix: set Reply-To on contact form mail so the artist's reply goes to the visitor, not the sender account

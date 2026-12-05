@@ -113,6 +113,23 @@ describe('fetchArtworksFromSupabase', () => {
     expect(init.headers.apikey).toBe('sb_publishable_test')
   })
 
+  it('fresh 로 부르면 Next 데이터 캐시를 건너뛴다 (API 새로고침용)', async () => {
+    process.env.NEXT_PUBLIC_SUPABASE_URL = URL_BASE
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_test'
+    const fetchMock = jest.fn().mockResolvedValue({ ok: true, json: async () => [] })
+    global.fetch = fetchMock as unknown as typeof fetch
+
+    await fetchArtworksFromSupabase({ fresh: true })
+    expect(fetchMock.mock.calls[0][1].cache).toBe('no-store')
+    expect(fetchMock.mock.calls[0][1].next).toBeUndefined()
+
+    await fetchArtworksFromSupabase()
+    expect(fetchMock.mock.calls[1][1].next).toEqual({
+      tags: ['artworks'],
+      revalidate: 3600,
+    })
+  })
+
   it('응답이 실패면 예외를 던진다', async () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = URL_BASE
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_test'

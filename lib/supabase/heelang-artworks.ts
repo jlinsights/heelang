@@ -80,11 +80,18 @@ function readConfig(): SupabaseConfig | null {
   return url && key ? { url: url.replace(/\/$/, ''), key } : null
 }
 
+interface FetchOptions {
+  /** true 면 Next 데이터 캐시를 건너뛴다(`POST /api/artworks?action=refresh`). */
+  fresh?: boolean
+}
+
 /**
  * 공개 작품 전체를 읽는다. 설정이 없으면 null(호출자가 폴백 데이터를 쓴다),
- * 요청이 실패하면 예외를 던진다.
+ * 요청이 실패하면 예외를 던진다. 공개 작품이 없으면 빈 배열이다.
  */
-export async function fetchArtworksFromSupabase(): Promise<Artwork[] | null> {
+export async function fetchArtworksFromSupabase(
+  options: FetchOptions = {}
+): Promise<Artwork[] | null> {
   const config = readConfig()
   if (!config) return null
 
@@ -95,7 +102,9 @@ export async function fetchArtworksFromSupabase(): Promise<Artwork[] | null> {
   })
   const res = await fetch(`${config.url}/rest/v1/${TABLE}?${query}`, {
     headers: { apikey: config.key, Authorization: `Bearer ${config.key}` },
-    next: { tags: ['artworks'], revalidate: REVALIDATE_SECONDS },
+    ...(options.fresh
+      ? { cache: 'no-store' as const }
+      : { next: { tags: ['artworks'], revalidate: REVALIDATE_SECONDS } }),
   })
   if (!res.ok) {
     throw new Error(

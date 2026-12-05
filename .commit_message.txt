@@ -1,1 +1,1 @@
-🔁 Keep published state on artwork re-sync and use content-hashed image paths so replaced images never hit the 1-year cache
+🧯 Show an empty list when no artwork is published, keep Airtable available semantics, and bypass the data cache on API refresh

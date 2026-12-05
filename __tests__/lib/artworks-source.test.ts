@@ -54,6 +54,12 @@ describe('getArtworks — 서버에서 작품 출처', () => {
     await expect(getArtworks()).resolves.toBe(fallbackArtworksData)
   })
 
+  it('공개 작품이 0점이면 빈 목록 — 비공개로 돌린 작품을 폴백으로 되살리지 않는다', async () => {
+    fetchMock.mockResolvedValue([])
+    await expect(getArtworks()).resolves.toEqual([])
+    await expect(getFeaturedArtworks(3)).resolves.toEqual([])
+  })
+
   it('Supabase 가 실패하면 로컬 폴백 데이터를 쓴다', async () => {
     fetchMock.mockRejectedValue(new Error('500'))
     await expect(getArtworks()).resolves.toBe(fallbackArtworksData)

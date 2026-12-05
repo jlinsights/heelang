@@ -94,7 +94,8 @@ function toRow(record) {
     category: text(f.category),
     tags: Array.isArray(f.tags) ? f.tags : [],
     featured: f.featured === true,
-    available: f.available === true,
+    // Airtable 은 체크 안 된 칸을 보내지 않는다. 예전 사이트처럼 명시적 false 만 판매 불가.
+    available: f.available !== false,
   }
 }
 

@@ -143,6 +143,17 @@ describe('/api/artworks', () => {
       expect(typeof data.data.featuredCount).toBe('number')
     })
 
+    it('새로고침은 Next 데이터 캐시를 건너뛰고 새로 읽는다', async () => {
+      mockFetchArtworks.mockResolvedValue(mockArtworks)
+
+      const request = new NextRequest('http://localhost:3000/api/artworks?action=refresh', {
+        method: 'POST'
+      })
+      await POST(request)
+
+      expect(mockFetchArtworks).toHaveBeenLastCalledWith({ fresh: true })
+    })
+
     it('featured 작품 개수를 올바르게 계산해야 한다', async () => {
       mockFetchArtworks.mockResolvedValue(mockArtworks)
 

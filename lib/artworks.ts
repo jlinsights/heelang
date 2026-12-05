@@ -552,10 +552,9 @@ async function getArtworksFromSource(): Promise<Artwork[]> {
     // 서버 사이드: Supabase(brushways 프로젝트의 heelang_artworks)에 직접 접근
     try {
       const supabaseData = await fetchArtworksFromSupabase()
-      if (supabaseData && supabaseData.length > 0) {
-        return supabaseData
-      }
-      console.warn('⚠️ No artworks from Supabase, using fallback data')
+      // 빈 배열도 정상 응답이다(모두 비공개). 폴백은 설정 누락(null)일 때만.
+      if (supabaseData) return supabaseData
+      console.warn('⚠️ Supabase not configured, using fallback data')
       return fallbackArtworksData
     } catch (error) {
       console.error('❌ Error fetching artworks from Supabase:', error)
@@ -602,8 +601,10 @@ export async function getFeaturedArtworks(
 
   if (isServer) {
     // 서버 사이드: 전체 작품(Supabase → 폴백)에서 featured 만 고른다
-    const featured = (await getArtworks()).filter((artwork) => artwork.featured)
-    if (featured.length > 0) return featured.slice(0, limit)
+    // getArtworks 가 이미 출처(Supabase → 폴백)를 정했다. 여기서 다시 폴백하지 않는다.
+    return (await getArtworks())
+      .filter((artwork) => artwork.featured)
+      .slice(0, limit)
   } else {
     // 클라이언트 사이드: API를 통해 모든 작품을 가져온 후 featured 필터링
     try {
@@ -646,10 +647,9 @@ export async function getTreasureArtworks(): Promise<Artwork[]> {
 
   if (isServer) {
     // 서버 사이드: 전체 작품(Supabase → 폴백)에서 treasure 만 고른다
-    const treasure = (await getArtworks()).filter(
+    return (await getArtworks()).filter(
       (artwork) => artwork.category === 'treasure'
     )
-    if (treasure.length > 0) return treasure
   } else {
     // 클라이언트 사이드: API를 통해 모든 작품을 가져온 후 treasure 필터링
     try {

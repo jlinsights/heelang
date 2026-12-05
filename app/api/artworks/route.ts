@@ -7,7 +7,7 @@ let cachedArtworks: Artwork[] | null = null
 let cacheTimestamp = 0
 const CACHE_DURATION = 1 * 60 * 1000 // 1분으로 단축 (기존 5분)
 
-async function getCachedArtworks(): Promise<Artwork[]> {
+async function getCachedArtworks(fresh = false): Promise<Artwork[]> {
   const now = Date.now()
 
   // 캐시가 유효한지 확인
@@ -18,7 +18,8 @@ async function getCachedArtworks(): Promise<Artwork[]> {
 
   // 새로운 데이터 가져오기
   // 오류는 캐시하지 않고 호출자(GET/POST)로 전파해 실패 응답을 내보낸다
-  const artworks = await fetchArtworksFromSupabase()
+  // 새로고침(fresh)은 Next 데이터 캐시(최대 1시간)까지 건너뛰고 새로 읽는다
+  const artworks = await fetchArtworksFromSupabase(fresh ? { fresh: true } : {})
 
   if (artworks && artworks.length > 0) {
     cachedArtworks = artworks
@@ -90,7 +91,7 @@ export async function POST(request: NextRequest) {
       invalidateCache()
 
       // 새로운 데이터 즉시 가져오기
-      const artworks = await getCachedArtworks()
+      const artworks = await getCachedArtworks(true)
 
       return NextResponse.json({
         success: true,

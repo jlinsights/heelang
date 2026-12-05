@@ -1,1 +1,1 @@
-🧹 안 쓰는 코드 정리 — shadcn 부품 41개·훅·라이브러리·디버그 API 2개·빈 토큰과 애니메이션·자리표시 이미지 4개 삭제, 패키지 41개 제거(의존성 60→19), 작품 페이지 빌드 로그 정리
+🗂️ Move the 2025 「길 道」 ExhibitionEvent JSON-LD from the root layout to /exhibitions/gil only; keep EventScheduled (schema.org: "has taken place as scheduled")

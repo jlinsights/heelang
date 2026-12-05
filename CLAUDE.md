@@ -96,6 +96,7 @@ HEELANG/
 │   ├── exhibitions.ts       # 전시 이력 파싱·연도별 묶기 + EXHIBITIONS_SNAPSHOT
 │   ├── site.ts              # 사이트 이름·제목 템플릿·설명, CONTACT_EMAIL
 │   ├── list-item.ts         # 이력 목록 " | " 앞 단어에 붙이기(NBSP)
+│   ├── structured-data/     # 페이지별 schema.org 데이터 (gil-exhibition: 2025 개인전, /exhibitions/gil 에서만)
 │   ├── gallery/
 │   │   ├── ordering.ts      # sortArtworks, filterArtworks, getNeighbors, ratioFromArtwork
 │   │   └── image-ratios.json # 생성 파일 — 직접 편집하지 말 것

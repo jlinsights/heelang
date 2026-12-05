@@ -160,37 +160,8 @@ export default function RootLayout({
               {
                 '@context': 'https://schema.org',
                 '@graph': [
-                  {
-                    '@type': 'ExhibitionEvent',
-                    name: '「길 道」 (Way), 2025',
-                    description:
-                      '희랑 공경순의 2025년 개인전. 인생의 여정을 담은 서예 작품을 선보였다.',
-                    startDate: '2025-06-18',
-                    endDate: '2025-06-24',
-                    eventStatus: 'https://schema.org/EventScheduled',
-                    eventAttendanceMode:
-                      'https://schema.org/OfflineEventAttendanceMode',
-                    location: {
-                      '@type': 'Place',
-                      name: '한국미술관 2층',
-                      address: '서울 종로구 인사동',
-                    },
-                    organizer: {
-                      '@type': 'Organization',
-                      name: '사단법인 동양서예협회',
-                      alternateName:
-                        'The Asian Society of Calligraphic Arts (ASCA)',
-                      url: 'https://orientalcalligraphy.org',
-                    },
-                    performer: {
-                      '@type': 'Person',
-                      name: '희랑 공경순',
-                      jobTitle: '서예가',
-                    },
-                    image:
-                      'https://heelang.orientalcalligraphy.org/Images/Artworks/2025/heelang-way-2025-large.jpg',
-                    url: 'https://heelang.orientalcalligraphy.org/exhibitions/gil',
-                  },
+                  // 2025 개인전 전시 데이터는 /exhibitions/gil 에서만 출력한다
+                  // (lib/structured-data/gil-exhibition.ts).
                   {
                     '@type': 'WebSite',
                     name: SITE_NAME,
@@ -228,10 +199,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body
-        className={notoSerifKR.variable}
-        suppressHydrationWarning
-      >
+      <body className={notoSerifKR.variable} suppressHydrationWarning>
         <ClientLayout>
           <a
             href='#content'

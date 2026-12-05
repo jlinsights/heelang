@@ -1,5 +1,6 @@
 import { ArtNavigation, NavigationSpacer } from '@/components/art-navigation'
 import imageRatios from '@/lib/gallery/image-ratios.json'
+import { GIL_EXHIBITION_EVENT } from '@/lib/structured-data/gil-exhibition'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import type { Metadata } from 'next'
 import Image from 'next/image'
@@ -78,6 +79,13 @@ export const metadata: Metadata = {
 export default function ExhibitionPage() {
   return (
     <div className='min-h-screen bg-background'>
+      <script
+        type='application/ld+json'
+        dangerouslySetInnerHTML={{
+          // 정적 상수지만 '</script>' 가 끼어도 태그가 닫히지 않게 '<' 를 이스케이프한다.
+          __html: JSON.stringify(GIL_EXHIBITION_EVENT).replace(/</g, '\\u003c'),
+        }}
+      />
       <ArtNavigation />
       <NavigationSpacer />
 

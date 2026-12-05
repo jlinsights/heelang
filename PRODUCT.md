@@ -70,8 +70,9 @@ web
 - 작가 소개·이력·작품 설명·작가 노트: Airtable 과 로컬 폴백 데이터.
 - 없는 것(만들어 내지 말 것): 수상·소장처·언론 보도 인용, 관람객 후기,
   판매 실적, 가격.
-- 정리할 것: `app/layout.tsx` 의 구조화 데이터가 전시 기간을
-  2024-12-14 ~ 2025-02-28 로 적고 있어 실제 기간(2025. 6. 18 — 6. 24)과 다르다.
+- 2025 개인전 구조화 데이터(`ExhibitionEvent`)는 실제 기간(2025. 6. 18 —
+  6. 24)으로 적혀 있고 `/exhibitions/gil` 에서만 출력한다
+  (`lib/structured-data/gil-exhibition.ts`).
 
 ## Product Principles
 

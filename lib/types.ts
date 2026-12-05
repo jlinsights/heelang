@@ -9,6 +9,9 @@ export interface Artwork {
   description: string
   imageUrl: string
   imageUrlQuery?: string
+  // imageUrl 사진의 실제 픽셀 크기 (Supabase heelang_artworks.image_width/height)
+  imageWidth?: number
+  imageHeight?: number
   artistNote?: string
   // Airtable 연동을 위한 추가 필드들
   featured?: boolean

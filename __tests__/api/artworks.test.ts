@@ -4,15 +4,15 @@
 import { NextRequest } from 'next/server'
 import { mockArtworks } from '../lib/hooks/artwork.mock'
 
-// Mock Airtable module
-jest.mock('@/lib/airtable', () => ({
-  fetchArtworksFromAirtable: jest.fn(),
+// Mock Supabase artwork source
+jest.mock('@/lib/supabase/heelang-artworks', () => ({
+  fetchArtworksFromSupabase: jest.fn(),
 }))
 
 // 라우트는 모듈 스코프 캐시를 가지므로 테스트마다 새로 로드한다
 let GET: typeof import('@/app/api/artworks/route').GET
 let POST: typeof import('@/app/api/artworks/route').POST
-let mockFetchArtworksFromAirtable: jest.Mock
+let mockFetchArtworks: jest.Mock
 
 // Mock console methods to avoid cluttering test output
 const originalConsole = { ...console }
@@ -32,13 +32,13 @@ describe('/api/artworks', () => {
     // Reset module cache to clear any cached artworks
     jest.resetModules()
     ;({ GET, POST } = require('@/app/api/artworks/route'))
-    mockFetchArtworksFromAirtable =
-      require('@/lib/airtable').fetchArtworksFromAirtable
+    mockFetchArtworks =
+      require('@/lib/supabase/heelang-artworks').fetchArtworksFromSupabase
   })
 
   describe('GET /api/artworks', () => {
     it('모든 작품을 성공적으로 반환해야 한다', async () => {
-      mockFetchArtworksFromAirtable.mockResolvedValue(mockArtworks)
+      mockFetchArtworks.mockResolvedValue(mockArtworks)
 
       const request = new NextRequest('http://localhost:3000/api/artworks')
       const response = await GET(request)
@@ -51,7 +51,7 @@ describe('/api/artworks', () => {
     })
 
     it('특정 slug로 작품을 조회할 수 있어야 한다', async () => {
-      mockFetchArtworksFromAirtable.mockResolvedValue(mockArtworks)
+      mockFetchArtworks.mockResolvedValue(mockArtworks)
 
       const request = new NextRequest('http://localhost:3000/api/artworks?slug=way-dao')
       const response = await GET(request)
@@ -65,7 +65,7 @@ describe('/api/artworks', () => {
     })
 
     it('존재하지 않는 slug 조회 시 null을 반환해야 한다', async () => {
-      mockFetchArtworksFromAirtable.mockResolvedValue(mockArtworks)
+      mockFetchArtworks.mockResolvedValue(mockArtworks)
 
       const request = new NextRequest('http://localhost:3000/api/artworks?slug=non-existent')
       const response = await GET(request)
@@ -76,8 +76,8 @@ describe('/api/artworks', () => {
       expect(data.data).toBeNull()
     })
 
-    it('Airtable에서 빈 배열을 반환할 때 적절히 처리해야 한다', async () => {
-      mockFetchArtworksFromAirtable.mockResolvedValue([])
+    it('Supabase에서 빈 배열을 반환할 때 적절히 처리해야 한다', async () => {
+      mockFetchArtworks.mockResolvedValue([])
 
       const request = new NextRequest('http://localhost:3000/api/artworks')
       const response = await GET(request)
@@ -89,8 +89,8 @@ describe('/api/artworks', () => {
       expect(data.data).toEqual([])
     })
 
-    it('Airtable 오류 시 적절한 에러 응답을 반환해야 한다', async () => {
-      mockFetchArtworksFromAirtable.mockRejectedValue(new Error('Airtable connection failed'))
+    it('Supabase 오류 시 적절한 에러 응답을 반환해야 한다', async () => {
+      mockFetchArtworks.mockRejectedValue(new Error('Supabase request failed'))
 
       const request = new NextRequest('http://localhost:3000/api/artworks')
       const response = await GET(request)
@@ -103,14 +103,14 @@ describe('/api/artworks', () => {
     })
 
     it('캐시가 작동해야 한다', async () => {
-      mockFetchArtworksFromAirtable.mockResolvedValue(mockArtworks)
+      mockFetchArtworks.mockResolvedValue(mockArtworks)
 
       // 첫 번째 요청
       const request1 = new NextRequest('http://localhost:3000/api/artworks')
       const response1 = await GET(request1)
       const data1 = await response1.json()
 
-      expect(mockFetchArtworksFromAirtable).toHaveBeenCalledTimes(1)
+      expect(mockFetchArtworks).toHaveBeenCalledTimes(1)
       expect(data1.success).toBe(true)
       expect(data1.data).toHaveLength(mockArtworks.length)
 
@@ -119,8 +119,8 @@ describe('/api/artworks', () => {
       const response2 = await GET(request2)
       const data2 = await response2.json()
 
-      // Airtable 호출은 여전히 1번만 이루어져야 함 (캐시 사용)
-      expect(mockFetchArtworksFromAirtable).toHaveBeenCalledTimes(1)
+      // Supabase 호출은 여전히 1번만 이루어져야 함 (캐시 사용)
+      expect(mockFetchArtworks).toHaveBeenCalledTimes(1)
       expect(data2.success).toBe(true)
       expect(data2.data).toHaveLength(mockArtworks.length)
     })
@@ -128,7 +128,7 @@ describe('/api/artworks', () => {
 
   describe('POST /api/artworks', () => {
     it('캐시를 새로고침할 수 있어야 한다', async () => {
-      mockFetchArtworksFromAirtable.mockResolvedValue(mockArtworks)
+      mockFetchArtworks.mockResolvedValue(mockArtworks)
 
       const request = new NextRequest('http://localhost:3000/api/artworks?action=refresh', {
         method: 'POST'
@@ -143,8 +143,19 @@ describe('/api/artworks', () => {
       expect(typeof data.data.featuredCount).toBe('number')
     })
 
+    it('새로고침은 Next 데이터 캐시를 건너뛰고 새로 읽는다', async () => {
+      mockFetchArtworks.mockResolvedValue(mockArtworks)
+
+      const request = new NextRequest('http://localhost:3000/api/artworks?action=refresh', {
+        method: 'POST'
+      })
+      await POST(request)
+
+      expect(mockFetchArtworks).toHaveBeenLastCalledWith({ fresh: true })
+    })
+
     it('featured 작품 개수를 올바르게 계산해야 한다', async () => {
-      mockFetchArtworksFromAirtable.mockResolvedValue(mockArtworks)
+      mockFetchArtworks.mockResolvedValue(mockArtworks)
 
       const request = new NextRequest('http://localhost:3000/api/artworks?action=refresh', {
         method: 'POST'
@@ -180,8 +191,8 @@ describe('/api/artworks', () => {
       expect(data.message).toBe('Invalid action. Use ?action=refresh to refresh cache')
     })
 
-    it('캐시 새로고침 중 Airtable 오류 시 적절한 에러 응답을 반환해야 한다', async () => {
-      mockFetchArtworksFromAirtable.mockRejectedValue(new Error('Airtable connection failed'))
+    it('캐시 새로고침 중 Supabase 오류 시 적절한 에러 응답을 반환해야 한다', async () => {
+      mockFetchArtworks.mockRejectedValue(new Error('Supabase request failed'))
 
       const request = new NextRequest('http://localhost:3000/api/artworks?action=refresh', {
         method: 'POST'
@@ -192,7 +203,7 @@ describe('/api/artworks', () => {
       expect(response.status).toBe(200)
       expect(data.success).toBe(false)
       expect(data.message).toBe('Failed to refresh cache')
-      expect(data.error).toBe('Airtable connection failed')
+      expect(data.error).toBe('Supabase request failed')
     })
   })
 
@@ -200,7 +211,7 @@ describe('/api/artworks', () => {
     it('캐시 새로고침 후 새로운 데이터를 반환해야 한다', async () => {
       // 첫 번째 데이터셋
       const firstDataset = mockArtworks.slice(0, 2)
-      mockFetchArtworksFromAirtable.mockResolvedValueOnce(firstDataset)
+      mockFetchArtworks.mockResolvedValueOnce(firstDataset)
 
       // 첫 번째 GET 요청
       const getRequest1 = new NextRequest('http://localhost:3000/api/artworks')
@@ -211,7 +222,7 @@ describe('/api/artworks', () => {
 
       // 두 번째 데이터셋으로 모킹 변경
       const secondDataset = mockArtworks
-      mockFetchArtworksFromAirtable.mockResolvedValueOnce(secondDataset)
+      mockFetchArtworks.mockResolvedValueOnce(secondDataset)
 
       // 캐시 새로고침
       const postRequest = new NextRequest('http://localhost:3000/api/artworks?action=refresh', {
@@ -230,7 +241,7 @@ describe('/api/artworks', () => {
 
   describe('데이터 무결성', () => {
     it('반환된 작품 데이터가 올바른 구조를 가져야 한다', async () => {
-      mockFetchArtworksFromAirtable.mockResolvedValue(mockArtworks)
+      mockFetchArtworks.mockResolvedValue(mockArtworks)
 
       const request = new NextRequest('http://localhost:3000/api/artworks')
       const response = await GET(request)
@@ -253,7 +264,7 @@ describe('/api/artworks', () => {
     })
 
     it('slug로 조회한 작품이 올바른 구조를 가져야 한다', async () => {
-      mockFetchArtworksFromAirtable.mockResolvedValue(mockArtworks)
+      mockFetchArtworks.mockResolvedValue(mockArtworks)
 
       const request = new NextRequest('http://localhost:3000/api/artworks?slug=way-dao')
       const response = await GET(request)
@@ -272,7 +283,7 @@ describe('/api/artworks', () => {
 
   describe('응답 형식', () => {
     it('성공 응답이 일관된 형식을 가져야 한다', async () => {
-      mockFetchArtworksFromAirtable.mockResolvedValue(mockArtworks)
+      mockFetchArtworks.mockResolvedValue(mockArtworks)
 
       const request = new NextRequest('http://localhost:3000/api/artworks')
       const response = await GET(request)
@@ -284,7 +295,7 @@ describe('/api/artworks', () => {
     })
 
     it('실패 응답이 일관된 형식을 가져야 한다', async () => {
-      mockFetchArtworksFromAirtable.mockRejectedValue(new Error('Test error'))
+      mockFetchArtworks.mockRejectedValue(new Error('Test error'))
 
       const request = new NextRequest('http://localhost:3000/api/artworks')
       const response = await GET(request)

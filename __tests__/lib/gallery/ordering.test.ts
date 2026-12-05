@@ -163,4 +163,26 @@ describe('ratioFromArtwork', () => {
   it('둘 다 없으면 3/4', () => {
     expect(ratioFromArtwork({ aspectRatio: '?', dimensions: '' })).toBe(0.75)
   })
+
+  it('사진 픽셀 크기(Supabase)가 있으면 가장 먼저 쓴다', () => {
+    expect(
+      ratioFromArtwork({
+        aspectRatio: '?',
+        dimensions: '70cm x 70cm',
+        imageWidth: 249,
+        imageHeight: 1000,
+      })
+    ).toBeCloseTo(0.249)
+  })
+
+  it('픽셀 크기도 [1/4, 4] 범위로 제한한다', () => {
+    expect(
+      ratioFromArtwork({
+        aspectRatio: '?',
+        dimensions: '',
+        imageWidth: 100,
+        imageHeight: 1000,
+      })
+    ).toBe(0.25)
+  })
 })

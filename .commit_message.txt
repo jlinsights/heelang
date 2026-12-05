@@ -1,1 +1,1 @@
-✉️ fix: set Reply-To on contact form mail so the artist's reply goes to the visitor, not the sender account
+🧯 Show an empty list when no artwork is published, keep Airtable available semantics, and bypass the data cache on API refresh

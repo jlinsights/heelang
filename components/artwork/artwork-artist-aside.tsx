@@ -1,5 +1,6 @@
-import { ARTIST_PROFILE, BRUSHWAYS } from '@/lib/artist-profile'
-import { ArrowRight, ArrowUpRight } from 'lucide-react'
+import { BrushwaysTitle } from '@/components/artist/brushways-title'
+import { ARTIST_PROFILE } from '@/lib/artist-profile'
+import { ArrowRight } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 
@@ -33,6 +34,7 @@ export function ArtworkArtistAside() {
         >
           {ARTIST_PROFILE.name}
         </h2>
+        <BrushwaysTitle className='mt-2 text-sm' />
         <blockquote className='mt-4 max-w-2xl border-l-2 border-gold pl-5 font-display leading-relaxed text-foreground/85'>
           {ARTIST_PROFILE.intro}
         </blockquote>
@@ -47,16 +49,6 @@ export function ArtworkArtistAside() {
               aria-hidden='true'
             />
           </Link>
-          <a
-            href={BRUSHWAYS.url}
-            target='_blank'
-            rel='noopener noreferrer'
-            className='hit-area inline-flex items-center gap-1.5 text-muted-foreground underline-offset-4 decoration-gold hover:text-foreground hover:underline focus-art'
-          >
-            {BRUSHWAYS.name}
-            <ArrowUpRight className='h-4 w-4' aria-hidden='true' />
-            <span className='sr-only'>(새 탭에서 열림)</span>
-          </a>
         </div>
       </div>
     </section>

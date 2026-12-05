@@ -1,1 +1,1 @@
-📝 docs: record that the production contact form now sends mail (SMTP registered, Reply-To to visitor)
+🖌️ feat: show "현대서예 작가그룹 브러시웨이즈의 대표작가" title linking to brushways.org in artist intros

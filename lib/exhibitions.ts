@@ -24,10 +24,11 @@ const EXHIBITION_PAGES: Record<string, string> = {
 
 /**
  * Airtable 을 못 읽을 때(Preview 배포, 키 없음) 쓰는 사본.
- * 2026-10-31 Airtable Artist.exhibitions 를 그대로 옮겼다. lib/artist.ts 의 폴백 작가
+ * 2026-10-31 Airtable Artist.exhibitions 를 그대로 옮겼다(2026-12-06 갱신). lib/artist.ts 의 폴백 작가
  * 데이터는 지어낸 이력이라 쓰지 않는다.
  */
 export const EXHIBITIONS_SNAPSHOT: readonly string[] = [
+  "2026 | 단체전 | 희랑글씨 회원전 '한획의 거리' 전 | 작은미술관 보구곶",
   '2025 | 개인전 | 길(Way) | 인사동 한국미술관',
   '2025 | 단체전 | 중국•닝보 제25회 중일 난정서법 교류전 | 닝보미술관',
   '2025 | 단체전 | 제65회 魁心書法院展 | 일본 긴자 요쿄홀',

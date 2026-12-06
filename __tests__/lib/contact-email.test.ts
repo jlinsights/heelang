@@ -8,8 +8,8 @@ const ROOT = path.resolve(__dirname, '../..')
 const read = (file: string) => fs.readFileSync(path.join(ROOT, file), 'utf8')
 
 describe('문의 이메일', () => {
-  it('작가 문의 주소는 hrks.417@gmail.com 이다', () => {
-    expect(CONTACT_EMAIL).toBe('hrks.417@gmail.com')
+  it('작가 문의 주소는 hi@brushways.org 이다', () => {
+    expect(CONTACT_EMAIL).toBe('hi@brushways.org')
   })
 
   it.each(['app/contact/page.tsx', 'app/api/contact/route.ts'])(

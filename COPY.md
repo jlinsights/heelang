@@ -35,7 +35,7 @@
 | 작가 타이틀      | 현대서예 작가그룹 브러시웨이즈의 대표작가 ('브러시웨이즈' 는 brushways.org 새 탭 링크)               | `BrushwaysTitle` (`BRUSHWAYS`)                         |
 | 2025 개인전      | 「길 道」, 영문 WAY                                                                                  | `/exhibitions/gil`                                     |
 | 주최             | 사단법인 동양서예협회                                                                                | 홈·전시 기록                                           |
-| 문의 이메일      | hrks.417@gmail.com                                                                                   | `CONTACT_EMAIL` (문의 페이지와 폼 수신 주소가 함께 씀) |
+| 문의 이메일      | hi@brushways.org                                                                                     | `CONTACT_EMAIL` (문의 페이지와 폼 수신 주소가 함께 씀) |
 | 푸터 저작권      | © {연도} 희랑 공경순. 작품 이미지의 저작권은 작가에게 있습니다.                                      | `app/layout.tsx` (`footer-copyright.test.ts`)          |
 | 작품 제목        | 「제목」                                                                                             | 대체 텍스트·확대 보기 이름                             |
 | 날짜             | 2025. 6. 18 — 6. 24                                                                                  | 홈·전시 기록                                           |

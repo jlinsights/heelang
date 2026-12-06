@@ -1,1 +1,1 @@
-🔒 fix: move artwork originals out of public/ so the site no longer serves them; archive them in private bucket heelang-originals
+✨ feat: add 2026 Heelang members exhibition to exhibition history
